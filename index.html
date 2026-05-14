@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta name="robots" content="noindex, nofollow">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Опитування | Дмитро Будяк</title>
+    <style>
+        :root {
+            --bg-part1: #F2F1E8; 
+            --bg-part2: #E1E4DA; 
+            --card-bg: #FFFFFF;
+            --accent-olive: #716F4F; 
+            --text-main: #333333;
+        }
+
+        body {
+            font-family: -apple-system, system-ui, sans-serif;
+            background-color: var(--bg-part1);
+            transition: background-color 0.8s ease;
+            margin: 0; padding: 20px;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; box-sizing: border-box;
+        }
+
+        .watermark {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 1;
+            background-image: url("data:image/svg+xml,%3Csvg width='200' height='200' xmlns='http://www.w3.org/2000/svg'%3E%3Ctext x='50%25' y='50%25' font-size='16' font-family='Arial' font-weight='800' fill='%23716F4F' fill-opacity='0.05' text-anchor='middle' transform='rotate(-35 100 100)'%3E@dmytro_budiak%3C/text%3E%3C/svg%3E");
+        }
+
+        .tg-notif {
+            position: fixed; top: -150px; left: 50%; transform: translateX(-50%);
+            background: #FFF; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: flex; padding: 12px; width: 90%; max-width: 400px;
+            z-index: 2000; transition: top 0.5s ease; align-items: center; gap: 12px;
+        }
+        .tg-notif.active { top: 15px; }
+        .tg-avatar { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; }
+        .tg-user { font-weight: 700; font-size: 14px; display: block; }
+        .tg-msg { font-size: 13px; color: #444; }
+
+        .container {
+            background: var(--card-bg); max-width: 450px; width: 100%;
+            border-radius: 20px; padding: 25px; box-shadow: 0 10px 40px rgba(0,0,0,0.05);
+            position: relative; z-index: 10;
+        }
+
+        input {
+            width: 100%; padding: 15px; margin-bottom: 15px;
+            border: 1px solid #DDD; border-radius: 12px; font-size: 16px;
+            box-sizing: border-box; -webkit-appearance: none;
+        }
+
+        .btn {
+            background: var(--accent-olive); color: #FFF; border: none;
+            padding: 16px; border-radius: 12px; font-size: 16px;
+            font-weight: 600; width: 100%; cursor: pointer;
+        }
+
+        .opt-btn {
+            background: #FFF; border: 1px solid #DDD; padding: 15px;
+            border-radius: 12px; margin-bottom: 10px; width: 100%;
+            font-size: 16px; cursor: pointer; text-align: center;
+        }
+
+        .progress-bar { height: 4px; background: #EEE; border-radius: 2px; margin-bottom: 20px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--accent-olive); width: 0%; transition: 0.3s; }
+        .q-text { font-size: 18px; font-weight: 500; text-align: center; margin-bottom: 20px; }
+
+        .final-card {
+            background: #FFF; padding: 20px; border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+<div class="watermark"></div>
+
+<div class="tg-notif" id="tgNotif">
+    <img src="https://mentalzon.s3.amazonaws.com/photo/8f29c1b0-afd9-4aac-996c-7b2fd41cb358.jpg?1776759364224" class="tg-avatar">
+    <div class="tg-info">
+        <span class="tg-user">Дмитро Будяк</span>
+        <div class="tg-msg" id="tgMsg"></div>
+    </div>
+</div>
+
+<div class="container" id="main">
+    <div id="step-reg">
+        <h2 style="text-align: center;">Вхід до опитування</h2>
+        <input type="text" id="uName" placeholder="Ваше ім'я">
+        <input type="tel" id="uPhone" placeholder="Номер телефону">
+        <button class="btn" onclick="start()">Розпочати</button>
+    </div>
+
+    <div id="step-test" style="display: none;">
+        <div class="progress-bar"><div class="progress-fill" id="pFill"></div></div>
+        <div id="qArea"></div>
+    </div>
+
+    <div id="step-trans" style="display: none; text-align: center;">
+        <h2>Першу частину завершено!</h2>
+        <p>Тепер оцініть, як ви почуваєтеся <b>ЗАЗВИЧАЙ</b> у житті.</p>
+        <button class="btn" onclick="goOn()">Продовжити</button>
+    </div>
+
+    <div id="step-final" style="display: none;">
+        <div class="final-card">
+            <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
+                <img src="https://mentalzon.s3.amazonaws.com/photo/8f29c1b0-afd9-4aac-996c-7b2fd41cb358.jpg?1776759364224" style="width: 40px; height: 40px; border-radius: 50%;">
+                <span style="font-weight: 700;">Дмитро Будяк</span>
+            </div>
+            Дякую за щирість, <span id="fn"></span>! Ми детально обговоримо результати на нашій наступній зустрічі. 🤝
+        </div>
+    </div>
+</div>
+
+<script>
+    const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxaaajMJ-lKq-F2wi6WyFvFO7wJq43ksN9geguNwry5SBZ7PgJFE7HufYSILoVLpJN1UQ/exec";
+
+    const questions = [
+        { text: "Я спокійний", rev: true }, { text: "Мені ніщо не загрожує", rev: true },
+        { text: "Я перебуваю у напруженні", rev: false }, { text: "Я відчуваю жаль", rev: false },
+        { text: "Я відчуваю спокій", rev: true }, { text: "Я засмучений", rev: false },
+        { text: "Мене хвилюють можливі невдачі", rev: false }, { text: "Я відчуваю себе відпочилим", rev: true },
+        { text: "Я стривожений", rev: false }, { text: "Я відчуваю внутрішнє задоволення", rev: true },
+        { text: "Я впевнений у собі", rev: true }, { text: "Я нервую", rev: false },
+        { text: "Я не знаходжу собі місця", rev: false }, { text: "Я зведений (на взводі)", rev: false },
+        { text: "Я не відчуваю скутості", rev: true }, { text: "Я задоволений", rev: true },
+        { text: "Я стурбований", rev: false }, { text: "Я занадто збуджений і мені не по собі", rev: false },
+        { text: "Я радісний", rev: true }, { text: "Мені приємно", rev: true },
+        { text: "Я відчуваю задоволення", rev: true }, { text: "Я швидко втомлююся", rev: false },
+        { text: "Я легко можу заплакати", rev: false }, { text: "Я хотів би бути таким же щасливим, як і інші", rev: false },
+        { text: "Буває, що я програю через те, що недостатньо швидко приймаю рішення", rev: false },
+        { text: "Я відчуваю себе бадьорим", rev: true }, { text: "Я спокійний, холоднокровний і зібраний", rev: true },
+        { text: "Очікування труднощів дуже тривожить мене", rev: false }, { text: "Я занадто переживаю через дрібниці", rev: false },
+        { text: "Я буваю цілком щасливим", rev: true }, { text: "Я все приймаю близько до серця", rev: false },
+        { text: "Мені не вистачає впевненості у собі", rev: false }, { text: "Я відчуваю себе у безпеці", rev: true },
+        { text: "Я намагаюся уникати критичних ситуацій і труднощів", rev: false }, { text: "У мене буває хандра", rev: false },
+        { text: "Я задоволений", rev: true }, { text: "Усілякі дрібниці відволікають і хвилюють мене", rev: false },
+        { text: "Я так сильно переживаю свої розчарування, що не можу про них забути", rev: false },
+        { text: "Я врівноважена людина", rev: true }, { text: "Мене охоплює сильний неспокій, коли я думаю про справи", rev: false }
+    ];
+
+    let cur = 0, s1 = 0, s2 = 0, uName = "", uPhone = "";
+    let isP2 = false;
+
+    function showN(t) {
+        const n = document.getElementById('tgNotif');
+        document.getElementById('tgMsg').innerHTML = t;
+        n.classList.add('active');
+        setTimeout(() => n.classList.remove('active'), 12000);
+    }
+
+    function start() {
+        const val = document.getElementById('uName').value.trim();
+        const ph = document.getElementById('uPhone').value.trim();
+        if(val.length < 2) return alert("Вкажіть ім'я");
+        
+        uName = val.charAt(0).toUpperCase() + val.slice(1).toLowerCase();
+        uPhone = ph;
+        
+        document.getElementById('step-reg').style.display = 'none';
+        document.getElementById('step-test').style.display = 'block';
+        showN(`Вітаю, ${uName}! 👋 Дайте відповідь про свій стан <b>прямо зараз</b>.`);
+        render();
+    }
+
+    function goOn() {
+        isP2 = true;
+        document.getElementById('step-trans').style.display = 'none';
+        document.getElementById('step-test').style.display = 'block';
+        showN(`Продовжуємо! Тепер оцініть ваш стан <b>зазвичай</b>.`);
+        render();
+    }
+
+    function render() {
+        if(cur >= questions.length) return finish();
+        if(cur === 20 && !isP2) {
+            document.getElementById('step-test').style.display = 'none';
+            document.getElementById('step-trans').style.display = 'block';
+            document.body.style.backgroundColor = "var(--bg-part2)";
+            return;
+        }
+        const q = questions[cur];
+        document.getElementById('pFill').style.width = (cur / questions.length * 100) + "%";
+        let h = `<div class="q-text">${q.text}</div>`;
+        const o = cur < 20 ? ["Ні, це не так", "Мабуть, так", "Вірно", "Цілком вірно"] : ["Майже ніколи", "Іноді", "Часто", "Майже завжди"];
+        o.forEach((opt, i) => {
+            const v = q.rev ? (4 - i) : (i + 1);
+            h += `<button class="opt-btn" onclick="next(${v})">${opt}</button>`;
+        });
+        document.getElementById('qArea').innerHTML = h;
+    }
+
+    function next(v) {
+        if(cur < 20) s1 += v; else s2 += v;
+        cur++; render();
+    }
+
+    function getLevel(s) {
+        if(s <= 30) return "Низька";
+        if(s <= 44) return "Помірна";
+        return "Висока";
+    }
+
+    // "МІЗКИ" АЛГОРИТМУ
+    function getAIAnalysis(st, tr) {
+        const s = getLevel(st); // Стан зараз
+        const t = getLevel(tr); // Особистість
+
+        if(s === "Висока" && t === "Низька") return "СИЛЬНИЙ СТРЕС: Людина зазвичай спокійна, але зараз сталася криза. Потрібна термінова підтримка.";
+        if(s === "Низька" && t === "Висока") return "МАСКУВАННЯ: Людина тривожна за натурою, але зараз почувається в безпеці (або пригнічує почуття).";
+        if(s === "Висока" && t === "Висока") return "КРИТИЧНИЙ СТАН: Тривала тривога, виснаження ресурсів. Потрібна глибока терапія.";
+        if(s === "Низька" && t === "Низька") return "НОРМА: Психоемоційна стабільність.";
+        if(s === "Помірна") return "АДАПТАЦІЯ: Людина в стані напруження, але ще контролює ситуацію.";
+        return "Потребує уточнення на консультації.";
+    }
+
+    function finish() {
+        document.getElementById('step-test').style.display = 'none';
+        document.getElementById('step-final').style.display = 'block';
+        document.getElementById('fn').innerText = uName;
+
+        const data = {
+            name: uName,
+            phone: uPhone,
+            score1: s1, result1: getLevel(s1),
+            score2: s2, result2: getLevel(s2),
+            aiConclusion: getAIAnalysis(s1, s2)
+        };
+
+        if(WEBHOOK_URL.length > 10) {
+            fetch(WEBHOOK_URL, { method: "POST", mode: "no-cors", body: JSON.stringify(data) });
+        }
+    }
+</script>
+</body>
+</html>
